@@ -57,6 +57,8 @@ python -B test.py --text "a basketball player" --output results
 
 依据每个空位旁的 Step 说明实现计算，并运行独立参考与十案例检查。记录运行方法、检查结果、主要维度变化及调试过程；保留原九组练习。评分、报告、展示及截止时间以课程已发布要求为准。
 
+作者信息：课程 Python 程序设计（人工智能02）· 报告人 廖梓辰 · 学号 2025681008 · 指导教师 张军。
+
 学生包不包含完整实现或逐步答案。
 
 ## 验收结果（实测）
@@ -93,3 +95,14 @@ git lfs pull
 ```
 
 根目录 `data.csv`（20,000 条、24 MB）默认不纳入版本控制（`.gitignore` 已忽略），演示运行只需 `demo_data/` 即可；如需在仓库保留完整原始数据，删除 `.gitignore` 中 `/data.csv` 一行后重新提交。
+
+## 实验报告素材（写报告用）
+
+- **环境**：Python 3.14.7 · NumPy 2.5.4 · Pillow 13.0.0 · Windows。
+- **关键结果**：图像/文本嵌入与教师 FP32 参考容差内一致（图像部分最大绝对误差 ≈ 4.1e-7）；对称 CLIP loss = 1.2921942248535493e-05；10/10 精选案例通过。
+- **维度变化**：
+  - 图像 `[B,3,224,224] → [B,49,3072] → [B,50,768] → [B,50,768] → [B,768] → [B,512]`
+  - 文本 `[B,77] → [B,77,512] → [B,77,512] → [B,512] → [B,512]`
+  - 注意力内部 `[B,L,D] → [B,H,L,64] → [B,L,D]`
+- **调试要点**：softmax 先减行最大防溢出；`visual.proj`/`text_projection` 为 `[in,out]` 不转置、其余线性层 `.T`；EOT 用 `argmax` 定位（上游保证每行必有 EOT）；Windows GBK 终端 NBSP 编码容错。
+- **报告模板**：深圳大学实验报告模板 <https://github.com/ChaoFan996/Experiment-Report-Template-SZU>（Overleaf 编译；XeLaTeX + fontspec/xeCJK，中文字体 Noto Serif CJK SC）。
