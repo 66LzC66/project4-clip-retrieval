@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# 测试导出与临时结果（非作业内容）
+results/
+
+# 备份文件
+*.bak*
+*.orig
+
+# 本地下载与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 根目录原始数据（20,000 条，24 MB，可选；如需保留请删除下一行）
+/data.csv
