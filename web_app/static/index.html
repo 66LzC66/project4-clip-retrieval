@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumPy CLIP · 图文检索</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --ink: #1f2a44;
+      --muted: #6b7a90;
+      --blue: #2f6feb;
+      --blue-dark: #1f57c3;
+      --line: #e3e9f2;
+      --chip: #eef3fb;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
+    header { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; }
+    h1 { font-size: 26px; margin: 0; letter-spacing: .2px; }
+    .sub { color: var(--muted); margin-top: 4px; }
+    .badge {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 12px; color: var(--ink); font-size: 13px; white-space: nowrap;
+    }
+    .badge small { display: block; color: var(--muted); }
+    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+
+    /* 左侧输入面板 */
+    .panel { padding: 18px; position: sticky; top: 16px; }
+    .panel h2 { font-size: 17px; margin: 0 0 12px; }
+    .tabs { display: flex; background: var(--chip); border-radius: 10px; padding: 4px; margin-bottom: 14px; }
+    .tab {
+      flex: 1; border: 0; background: transparent; padding: 9px 0; border-radius: 8px;
+      color: var(--muted); font-size: 14px; cursor: pointer; font-weight: 600;
+    }
+    .tab.active { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(31, 42, 68, .12); }
+    label.field { display: block; font-weight: 600; margin: 12px 0 6px; }
+    textarea, input[type=text] {
+      width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+      font: inherit; resize: vertical; color: var(--ink); background: #fbfdff;
+    }
+    textarea { min-height: 96px; }
+    .hint { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--chip); color: #36527f; border-radius: 8px;
+      padding: 5px 10px; font-size: 12.5px; cursor: pointer;
+    }
+    .chip:hover { background: #e2ebfa; }
+    .row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+    select {
+      border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; font: inherit; background: #fff; color: var(--ink);
+    }
+    .primary {
+      width: 100%; margin-top: 14px; border: 0; border-radius: 10px; padding: 12px 0;
+      background: var(--blue); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+      transition: background .15s;
+    }
+    .primary:hover { background: var(--blue-dark); }
+    .primary:disabled { background: #9db6e8; cursor: wait; }
+    .meta-box { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 12.5px; }
+    .drop {
+      border: 1.5px dashed #b9c7dd; border-radius: 12px; padding: 14px; text-align: center; background: #f8fbff;
+    }
+    .drop.dragover { border-color: var(--blue); background: #eef5ff; }
+    .drop img.preview { max-width: 100%; max-height: 170px; border-radius: 8px; margin-top: 8px; display: none; }
+    .drop input[type=file] { width: 100%; }
+    .hidden { display: none !important; }
+
+    /* 右侧结果区 */
+    .workspace { min-height: 420px; }
+    .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 420px; text-align: center; color: var(--muted); gap: 8px; }
+    .placeholder strong { color: var(--ink); font-size: 18px; }
+    .result-head {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px;
+    }
+    .result-head .query-text { font-weight: 700; color: var(--ink); }
+    .result-head .stat { color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; padding: 16px; }
+    .tile { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+    .tile .thumb { width: 100%; height: 140px; object-fit: cover; background: #e9eef6; display: block; }
+    .tile .body { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .tile .rank { font-weight: 700; font-size: 12.5px; color: var(--blue); }
+    .tile .score { float: right; color: var(--muted); font-weight: 600; }
+    .tile .cap { font-size: 13px; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .tile .hl { font-size: 12.5px; color: #3a4a66; font-weight: 600; }
+    .tile .src { font-size: 11.5px; color: var(--muted); word-break: break-all; }
+    .chart-wrap { padding: 8px 16px 16px; }
+    .chart-wrap img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+    .query-preview { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .query-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+    footer { margin-top: 18px; text-align: center; color: var(--muted); font-size: 12.5px; }
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #38b26c; margin-right: 6px; }
+    .status-dot.loading { background: #e0a534; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>NumPy CLIP · 图文检索</h1>
+      <div class="sub">输入英文或上传图片，看看模型在库里找到了什么。</div>
+    </div>
+    <div class="badge" id="statusBadge">
+      <span class="status-dot loading"></span><span id="statusText">正在加载索引…</span>
+      <small><a href="#" id="stopService" style="color:#6b7a90">停止服务</a></small>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧：查询输入 -->
+    <section class="card panel">
+      <h2>试一试</h2>
+      <div class="tabs">
+        <button class="tab active" id="tabText">英文文字</button>
+        <button class="tab" id="tabImage">上传图片</button>
+      </div>
+
+      <div id="textPane">
+        <label class="field" for="queryText">英文描述或问题</label>
+        <textarea id="queryText" placeholder="例如：a dog playing on the beach"></textarea>
+        <div class="hint">也可以试：What can people use to travel on water?</div>
+        <div class="chips">
+          <button class="chip" data-q="a dog playing on the beach">海边的狗</button>
+          <button class="chip" data-q="a red bus in the street">街道上的红色巴士</button>
+          <button class="chip" data-q="a person on a bicycle">骑自行车的人</button>
+          <button class="chip" data-q="a panda in the park">公园里的熊猫</button>
+        </div>
+      </div>
+
+      <div id="imagePane" class="hidden">
+        <label class="field" for="fileInput">选择图片，或拖到这里</label>
+        <div class="drop" id="dropZone">
+          <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
+          <div class="hint">JPEG、PNG 等图片，最大 8 MB</div>
+          <img class="preview" id="preview" alt="预览" />
+        </div>
+        <label class="field" for="imageMode">用图片搜索什么？</label>
+        <select id="imageMode">
+          <option value="image">找相似的图片（图搜图）</option>
+          <option value="image_to_text">找匹配的文字描述（图搜文）</option>
+        </select>
+        <div class="hint">可以上传自己的新图片，无需先放入图库。</div>
+      </div>
+
+      <div class="row">
+        <span>每类显示结果数</span>
+        <select id="topK">
+          <option>3</option>
+          <option selected>5</option>
+          <option>8</option>
+          <option>10</option>
+        </select>
+      </div>
+
+      <button class="primary" id="searchBtn">开始检索</button>
+
+      <div class="meta-box">
+        模型：真实预训练 OpenAI CLIP ViT-B/32<br />
+        推理：NumPy · CPU<br />
+        输出是图库图片与已有英文 caption 的检索结果。余弦相似度表示匹配程度，不表示成功概率。
+      </div>
+    </section>
+
+    <!-- 右侧：结果区 -->
+    <section class="card workspace" id="workspace">
+      <div class="placeholder">
+        <strong>查询结果将在这里显示</strong>
+        <div>选择一种输入方式，点击“开始检索”。<br />页面会同时展示图片和已有英文描述。</div>
+      </div>
+    </section>
+  </div>
+
+  <footer>本机运行 · 上传图片在本地处理，查询结束后移除临时文件</footer>
+</div>
+
+<script>
+const state = { mode: "text", file: null, loading: false };
+
+const $ = (s) => document.querySelector(s);
+const tabText = $("#tabText");
+const tabImage = $("#tabImage");
+const textPane = $("#textPane");
+const imagePane = $("#imagePane");
+const statusText = $("#statusText");
+const statusBadge = $("#statusBadge");
+const workspace = $("#workspace");
+const searchBtn = $("#searchBtn");
+
+// ---------- 标签切换 ----------
+tabText.addEventListener("click", () => setMode("text"));
+tabImage.addEventListener("click", () => setMode("image"));
+function setMode(mode) {
+  state.mode = mode;
+  tabText.classList.toggle("active", mode === "text");
+  tabImage.classList.toggle("active", mode === "image");
+  textPane.classList.toggle("hidden", mode !== "text");
+  imagePane.classList.toggle("hidden", mode !== "image");
+}
+
+// ---------- 快捷查询词 ----------
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    $("#queryText").value = chip.dataset.q;
+  });
+});
+
+// ---------- 上传/拖拽 ----------
+const fileInput = $("#fileInput");
+const dropZone = $("#dropZone");
+const preview = $("#preview");
+fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
+dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+function handleFile(file) {
+  if (!file) return;
+  const okExt = /\.(jpe?g|png)$/i.test(file.name);
+  if (!okExt) { alert("仅支持 JPEG / PNG 图片"); return; }
+  if (file.size > 8 * 1024 * 1024) { alert("图片超过 8 MB 限制"); return; }
+  state.file = file;
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = "block";
+}
+
+// ---------- 状态展示 ----------
+const MODE_LABELS = { demo: "演示", extended: "扩展图库", full: "全量" };
+function modeLabel(mode) { return MODE_LABELS[mode] || mode; }
+
+async function refreshStatus() {
+  try {
+    const res = await fetch("/api/status");
+    if (!res.ok) throw new Error("status " + res.status);
+    const data = await res.json();
+    statusText.textContent = `索引就绪 · ${data.images} 张图片 · ${data.texts} 条 caption（${modeLabel(data.mode)}）`;
+    statusBadge.querySelector(".status-dot").classList.remove("loading");
+  } catch (err) {
+    statusText.textContent = "索引加载失败：" + err.message;
+  }
+}
+
+// ---------- 开始检索 ----------
+searchBtn.addEventListener("click", doSearch);
+async function doSearch() {
+  if (state.loading) return;
+  const topK = parseInt($("#topK").value, 10);
+  let form = new FormData();
+  if (state.mode === "text") {
+    const q = $("#queryText").value.trim();
+    if (!q) { alert("请输入英文描述"); return; }
+    form.append("mode", "text");
+    form.append("query", q);
+    form.append("top_k", String(topK));
+  } else {
+    if (!state.file) { alert("请选择一张图片"); return; }
+    form.append("mode", $("#imageMode").value);
+    form.append("top_k", String(topK));
+    form.append("image", state.file, state.file.name);
+  }
+
+  setLoading(true);
+  try {
+    const res = await fetch("/api/search", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
+    renderResults(data);
+  } catch (err) {
+    workspace.innerHTML = `<div class="placeholder"><strong>检索失败</strong><div>${escapeHtml(err.message)}</div></div>`;
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(loading) {
+  state.loading = loading;
+  searchBtn.disabled = loading;
+  searchBtn.textContent = loading ? "正在推理与检索…" : "开始检索";
+}
+
+// ---------- 结果渲染 ----------
+function renderResults(data) {
+  const isImageQuery = data.mode !== "text";
+  const headQuery = isImageQuery
+    ? `图片查询：${escapeHtml(data.query)}`
+    : `文字查询：${escapeHtml(data.query)}`;
+  const headStat = `${data.elapsed} 秒 · 候选项 ${data.total_images} 张图片`;
+
+  const parts = [];
+  parts.push(`<div class="result-head"><div><span class="query-text">${headQuery}</span> <span class="stat">· ${headStat}</span></div><span class="stat">按相似度排序</span></div>`);
+
+  if (isImageQuery && data.query_image_url) {
+    parts.push(`<div class="query-preview"><img src="${data.query_image_url}" alt="查询图片" /><div><div class="rank" style="font-weight:700;color:#2f6feb">查询图片</div><div class="stat">${escapeHtml(data.query)}</div></div></div>`);
+  }
+
+  parts.push('<div class="grid">');
+  data.results.forEach((r, i) => {
+    const isTextMode = data.mode === "image_to_text";
+    parts.push(`
+      <article class="tile">
+        <img class="thumb" src="${r.image_url}" alt="结果 ${i + 1}" loading="lazy" />
+        <div class="body">
+          <div><span class="rank">#${i + 1}</span><span class="score">余弦相似度 ${Number(r.score).toFixed(4)}</span></div>
+          ${isTextMode
+            ? `<div class="cap">${escapeHtml(r.caption || r.headline)}</div><div class="hl">${escapeHtml(r.headline || "")}</div>`
+            : `<div class="cap">${escapeHtml(r.caption || r.headline)}</div>`}
+          <div class="src">${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noreferrer" style="color:#6b7a90">${escapeHtml(r.url)}</a>` : ""}</div>
+        </div>
+      </article>`);
+  });
+  parts.push("</div>");
+
+  if (data.chart) {
+    parts.push(`<div class="chart-wrap"><div class="stat" style="margin-bottom:8px">每行匹配得分条形图</div><img src="data:image/png;base64,${data.chart}" alt="相似度条形图" /></div>`);
+  }
+
+  workspace.innerHTML = parts.join("");
+}
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+// ---------- 停止服务 ----------
+$("#stopService").addEventListener("click", async (e) => {
+  e.preventDefault();
+  if (!confirm("确定要停止本地服务吗？")) return;
+  try { await fetch("/api/shutdown"); } catch (err) { /* 服务已关闭 */ }
+  statusText.textContent = "服务已停止，可以关闭此页面";
+  statusBadge.querySelector(".status-dot").classList.remove("loading");
+});
+
+refreshStatus();
+</script>
+</body>
+</html>

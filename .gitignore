@@ -18,3 +18,7 @@ Thumbs.db
 
 # 根目录原始数据（20,000 条，24 MB，可选；如需保留请删除下一行）
 /data.csv
+
+# Web App 运行时产物（索引可由 `python index.py --mode extended` 重建，上传临时目录）
+web_app/index/
+web_app/uploads/

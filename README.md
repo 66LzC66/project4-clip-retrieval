@@ -106,3 +106,49 @@ git lfs pull
   - 注意力内部 `[B,L,D] → [B,H,L,64] → [B,L,D]`
 - **调试要点**：softmax 先减行最大防溢出；`visual.proj`/`text_projection` 为 `[in,out]` 不转置、其余线性层 `.T`；EOT 用 `argmax` 定位（上游保证每行必有 EOT）；Windows GBK 终端 NBSP 编码容错。
 - **报告模板**：深圳大学实验报告模板 <https://github.com/ChaoFan996/Experiment-Report-Template-SZU>（Overleaf 编译；XeLaTeX + fontspec/xeCJK，中文字体 Noto Serif CJK SC）。
+
+## Web App（图文检索网页应用）
+
+在 P4 的 CLIP 基础上增加了一个本地网页应用 `web_app/`：上传图片或输入英文文字，在本地图库中按 CLIP 相似度检索图片与图注。仍只依赖 NumPy + Pillow，另用 FastAPI + Uvicorn 提供页面与接口，完全本机运行、无需联网。
+
+**功能**
+
+| 功能 | 说明 |
+| --- | --- |
+| 图搜文 | 上传图片 → 返回最匹配的英文 caption 与 headline |
+| 文搜图 | 输入英文描述 → 返回按余弦相似度排序的图片 |
+| 图搜图 | 上传图片 → 找图库里最相似的图片 |
+| 图库浏览 | `/api/topics` 显示各来源数量；结果卡片显示图片、caption、分数与来源 |
+
+**图库规模（extended）**：10 条本地演示数据 + 98 张 Lorem Picsum（Unsplash、CC 授权）图片，共 **108 张图片 / 108 条 caption**。图片与人工英文描述在 `web_app/extra/`。也可切换 `--index demo`（10 条）或 `--index full`（本地有图时取 `data.csv` 记录）。
+
+**运行**
+
+```bash
+python index.py --mode extended                       # 构建/重建索引（第一次约 90 秒）
+python server.py --port 8765 --index extended        # 启动：http://127.0.0.1:8765
+python test_client.py                                # 端到端自测
+```
+
+**实测（extended，108 张图库）**
+
+| 查询 | Top-1 | 分数 |
+| --- | --- | --- |
+| 文搜图 `a bicycle leaning against a wooden wall` | 绿色自行车图（Picsum #76） | 0.7487 |
+| 文搜图 `a person riding a bicycle` | 绿色自行车图（Picsum #76） | 0.6502 |
+| 文搜图 `a panda in the park` | 演示图库熊猫图 | 0.7498 |
+| 图搜文（上传熊猫图） | *In Chengdu, Finding Peace in Parks and Heat in Cuisine* | 0.8119 |
+| 图搜图（上传熊猫图） | 同一张图 | 1.0000 |
+
+`test_client.py` 端到端检查全部通过（页面与静态资源 200，上传的临时文件查询后被删除）。
+
+**文件**
+
+- `web_app/retrieval.py`：图库索引构建/加载 + 三种检索（复用 `clip.py` 的 CLIP）。
+- `web_app/server.py`：FastAPI + Uvicorn 服务与页面路由。
+- `web_app/index.py`：独立构图库索引命令行。
+- `web_app/test_client.py`：直接打 HTTP 接口的端到端自测。
+- `web_app/static/index.html`：单文件前端（HTML/CSS/JS）。
+- `web_app/extra/`：额外图库（`images/` 98 张、`records.json` 描述元数据、`make_dataset.py` 下载脚本、`relabel_captions.py` 人工 caption）。
+- `web_app/index/`：索引输出（`index.json`、`features.npz`、`images/` 缓存）。
+- `web_app/web_app_README.md`：Web App 详细说明（环境、接口、自测）。
