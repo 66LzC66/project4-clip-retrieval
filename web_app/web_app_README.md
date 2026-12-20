@@ -18,18 +18,25 @@
 （推理中显示「正在推理与检索…」）、结果卡片（序号 + 余弦相似度 + caption + 来源链接）、
 底部「本机运行 · 上传图片在本地处理，查询结束后移除临时文件」。
 
-## 运行
+## 运行（给老师 / 评审看）
 
-环境：Python 3.9+，`numpy`、`Pillow`、`matplotlib`，以及 `fastapi`、`uvicorn`、`python-multipart`。
+环境：Python 3.9+；依赖 `numpy`、`Pillow`、`matplotlib`、`fastapi`、`uvicorn`、`python-multipart`。
+
+在**仓库根目录**（`project4-multimodal-student/`，即 `README.md` 所在目录）执行：
 
 ```bash
-python -m pip install -r requirements.txt
-python -m pip install fastapi uvicorn python-multipart
+python -m pip install -r requirements.txt          # numpy + Pillow
+python -m pip install matplotlib fastapi uvicorn python-multipart
 
 cd web_app
-python index.py --mode extended    # 构建 108 条扩展图库索引（约 90 秒）
+python index.py --mode extended    # 构建 108 条扩展图库索引（第一次约 90 秒）
 python server.py --port 8765       # 启动服务：http://127.0.0.1:8765
 ```
+
+然后用浏览器打开 <http://127.0.0.1:8765>，在页面里输入英文文字或上传图片即可检索。
+
+> 注意：`retrieval.py` 用 `Path(__file__).parent.parent / "project4-学生版" / "project4-multimodal-student"` 找 `clip.py` 与 `demo_data/`，所以 `web_app/` 必须与 `project4-学生版/` 同级（仓库里已放在 `project4-multimodal-student/web_app/`，克隆后直接 `cd web_app` 运行即可）。
+> 索引目录 `web_app/index/` 不随仓库提交（`.gitignore` 已忽略），首次运行前先跑一遍上面的 `index.py`（约 90 秒），之后启动直接读缓存。
 
 打开 <http://127.0.0.1:8765> 即可使用。启动参数：
 

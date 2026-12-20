@@ -109,7 +109,7 @@ git lfs pull
 
 ## Web App（图文检索网页应用）
 
-在 P4 的 CLIP 基础上增加了一个本地网页应用 `web_app/`：上传图片或输入英文文字，在本地图库中按 CLIP 相似度检索图片与图注。仍只依赖 NumPy + Pillow，另用 FastAPI + Uvicorn 提供页面与接口，完全本机运行、无需联网。
+在 P4 的 CLIP 基础上增加了一个本地网页应用 `web_app/`：上传图片或输入英文文字，在本地图库中按 CLIP 相似度检索图片与图注。编码与检索仍复用 P4 的 NumPy 实现，页面与接口用 FastAPI + Uvicorn，完全本机运行、无需联网。
 
 **功能**
 
@@ -122,13 +122,24 @@ git lfs pull
 
 **图库规模（extended）**：10 条本地演示数据 + 98 张 Lorem Picsum（Unsplash、CC 授权）图片，共 **108 张图片 / 108 条 caption**。图片与人工英文描述在 `web_app/extra/`。也可切换 `--index demo`（10 条）或 `--index full`（本地有图时取 `data.csv` 记录）。
 
-**运行**
+**运行（老师 / 评审一步一步）**
 
-```bash
-python index.py --mode extended                       # 构建/重建索引（第一次约 90 秒）
-python server.py --port 8765 --index extended        # 启动：http://127.0.0.1:8765
-python test_client.py                                # 端到端自测
-```
+1. 克隆仓库并进入 `project4-multimodal-student/`（本 README 所在目录）
+2. 安装依赖：
+   ```bash
+   python -m pip install -r requirements.txt
+   python -m pip install matplotlib fastapi uvicorn python-multipart
+   ```
+3. 构建图库索引并启动服务：
+   ```bash
+   cd web_app
+   python index.py --mode extended                    # 第一次约 90 秒，之后跳过
+   python server.py --port 8765 --index extended      # 看到 Uvicorn running on http://127.0.0.1:8765
+   ```
+4. 浏览器打开 <http://127.0.0.1:8765>，在页面输入英文描述或上传图片检索。
+5. 可选：另一个终端跑 `python test_client.py` 做端到端自测（需要服务在运行）。
+
+> 索引目录 `web_app/index/` 不随仓库提交（已在 `.gitignore`），所以首次运行要先跑第 3 步的 `index.py`；之后启动直接读缓存索引。`web_app/` 必须与 `project4-学生版/` 同级（相对位置已在仓库中保持）。
 
 **实测（extended，108 张图库）**
 
@@ -150,5 +161,5 @@ python test_client.py                                # 端到端自测
 - `web_app/test_client.py`：直接打 HTTP 接口的端到端自测。
 - `web_app/static/index.html`：单文件前端（HTML/CSS/JS）。
 - `web_app/extra/`：额外图库（`images/` 98 张、`records.json` 描述元数据、`make_dataset.py` 下载脚本、`relabel_captions.py` 人工 caption）。
-- `web_app/index/`：索引输出（`index.json`、`features.npz`、`images/` 缓存）。
+- `web_app/index/`：索引输出（`index.json`、`features.npz`、`images/` 缓存），不随仓库提交，首次运行 `index.py` 生成。
 - `web_app/web_app_README.md`：Web App 详细说明（环境、接口、自测）。
