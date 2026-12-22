@@ -18,8 +18,15 @@ from typing import Iterable
 
 import numpy as np
 
-# 把 P4 学生包加入 import 路径（复用已实现的 CLIP）
-P4_DIR = Path(__file__).resolve().parent.parent / "project4-学生版" / "project4-multimodal-student"
+# 把 P4 学生包加入 import 路径（复用已实现的 CLIP）。
+# 兼容两种目录布局：web_app/ 与 project4-学生版/ 同级（原始布局），
+# 或 web_app/ 直接位于 project4-multimodal-student/ 内（仓库布局）。
+_BASE = Path(__file__).resolve().parent.parent
+P4_DIR = next(
+    (cand for cand in (_BASE, _BASE / "project4-学生版" / "project4-multimodal-student")
+     if (cand / "clip.py").exists()),
+    _BASE,
+)
 if str(P4_DIR) not in sys.path:
     sys.path.insert(0, str(P4_DIR))
 
